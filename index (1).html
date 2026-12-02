@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Token Akses Ujian - 4sesmen SMKN 4 Bandung</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #121212;
+            color: #ffffff;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 16px;
+        }
+        .container {
+            background-color: #1E1E1E;
+            padding: 24px;
+            border-radius: 14px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+            max-width: 440px;
+            width: 100%;
+        }
+        .header-title {
+            margin: 0 0 4px 0;
+            color: #FFC107;
+            font-size: 1.35rem;
+            font-weight: bold;
+            letter-spacing: 0.5px;
+        }
+        .header-subtitle {
+            margin: 0 0 20px 0;
+            color: #B0BEC5;
+            font-size: 0.85rem;
+        }
+        .card {
+            background-color: #2C2C2C;
+            padding: 16px;
+            margin-bottom: 16px;
+            border-radius: 10px;
+        }
+        .card-label {
+            font-size: 0.8rem;
+            color: #FFFFFF;
+            margin-bottom: 6px;
+        }
+        .token-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+        .token-actions {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .token-utama {
+            font-size: 2rem;
+            font-weight: bold;
+            letter-spacing: 4px;
+            color: #4CAF50;
+            margin: 4px 0;
+        }
+        .token-kunci {
+            font-size: 1.9rem;
+            font-weight: bold;
+            letter-spacing: 4px;
+            color: #FF9800;
+            margin: 4px 0;
+        }
+        .btn-icon {
+            background: transparent;
+            border: none;
+            color: #FFFFFF;
+            cursor: pointer;
+            padding: 8px;
+            border-radius: 8px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            transition: background-color 0.2s, color 0.2s;
+        }
+        .btn-icon:hover {
+            background-color: rgba(255, 255, 255, 0.1);
+        }
+        .btn-icon.copied {
+            color: #4CAF50;
+        }
+        .btn-icon svg {
+            width: 22px;
+            height: 22px;
+            stroke: currentColor;
+            fill: none;
+            stroke-width: 2;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+        .timer-text {
+            font-size: 0.8rem;
+            color: #9E9E9E;
+            margin-top: 4px;
+        }
+        .footer-note {
+            font-size: 0.78rem;
+            color: #757575;
+            margin-top: 8px;
+            line-height: 1.4;
+        }
+        details {
+            margin-top: 16px;
+            border-top: 1px solid #333333;
+            padding-top: 12px;
+        }
+        summary {
+            font-size: 0.8rem;
+            color: #9E9E9E;
+            cursor: pointer;
+            user-select: none;
+        }
+        pre {
+            background: #141414;
+            color: #d4d4d4;
+            padding: 12px;
+            border-radius: 8px;
+            font-size: 0.75rem;
+            overflow-x: auto;
+            margin-top: 8px;
+            margin-bottom: 0;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container" id="web-view">
+    <div class="header-title">TOKEN AKSES UJIAN</div>
+    <div class="header-subtitle">SMKN 4 Bandung - 4sesmen</div>
+
+    <!-- KARTU TOKEN UTAMA (10 MENIT) -->
+    <div class="card">
+        <div class="card-label">Token Utama (10 Menit):</div>
+        <div class="token-row">
+            <div class="token-utama" id="t-utama">------</div>
+            <div class="token-actions">
+                <button type="button" class="btn-icon" id="btn-copy-utama" title="Salin Token Utama" aria-label="Salin Token Utama"></button>
+            </div>
+        </div>
+        <div class="timer-text" id="timer-utama">Berganti dalam: --:--</div>
+    </div>
+
+    <!-- KARTU TOKEN KUNCI (1 MENIT DENGAN IKON MATA & COPY) -->
+    <div class="card">
+        <div class="card-label">Token Kunci (60 Detik):</div>
+        <div class="token-row">
+            <div class="token-kunci" id="t-kunci">••••••</div>
+            <div class="token-actions">
+                <button type="button" class="btn-icon" id="btn-copy-kunci" title="Salin Token Kunci" aria-label="Salin Token Kunci"></button>
+                <button type="button" class="btn-icon" id="btn-toggle-kunci" title="Tampilkan Token Kunci" aria-label="Tampilkan atau sembunyikan token kunci"></button>
+            </div>
+        </div>
+        <div class="timer-text" id="timer-kunci">Berganti dalam: -- detik</div>
+    </div>
+
+    <div class="footer-note">
+        Gunakan token di atas untuk verifikasi masuk atau membuka kunci aplikasi ujian siswa.
+    </div>
+
+    <details>
+        <summary>Lihat Output JSON (?format=json)</summary>
+        <pre id="json-output">Memuat...</pre>
+    </details>
+</div>
+
+<script>
+    const SECRET_KEY = "SMKN4BDG_4SESMEN_2026_SECRET";
+    const INTERVAL_UTAMA = 600; // 10 menit
+    const INTERVAL_KUNCI = 60;  // 1 menit
+
+    const ICON_EYE_OPEN = `
+        <svg viewBox="0 0 24 24">
+            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+            <circle cx="12" cy="12" r="3"></circle>
+        </svg>
+    `;
+
+    const ICON_EYE_OFF = `
+        <svg viewBox="0 0 24 24">
+            <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
+            <line x1="1" y1="1" x2="23" y2="23"></line>
+        </svg>
+    `;
+
+    const ICON_COPY = `
+        <svg viewBox="0 0 24 24">
+            <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+        </svg>
+    `;
+
+    const ICON_CHECK = `
+        <svg viewBox="0 0 24 24">
+            <polyline points="20 6 9 17 4 12"></polyline>
+        </svg>
+    `;
+
+    const urlParams = new URLSearchParams(window.location.search);
+    const isJsonMode = urlParams.get('format') === 'json';
+
+    let isTokenKunciVisible = false;
+    let rawTokenUtama = "------";
+    let rawTokenKunci = "------";
+
+    async function copyToClipboard(text, btnElement, defaultTitle) {
+        if (!text || text === "------") return;
+
+        try {
+            if (navigator.clipboard && window.isSecureContext) {
+                await navigator.clipboard.writeText(text);
+            } else {
+                // Fallback untuk HTTP non-HTTPS atau browser lama
+                const textArea = document.createElement("textarea");
+                textArea.value = text;
+                textArea.style.position = "fixed";
+                textArea.style.left = "-9999px";
+                document.body.appendChild(textArea);
+                textArea.select();
+                document.execCommand("copy");
+                document.body.removeChild(textArea);
+            }
+
+            btnElement.innerHTML = ICON_CHECK;
+            btnElement.classList.add("copied");
+            btnElement.title = "Tersalin!";
+
+            setTimeout(() => {
+                btnElement.innerHTML = ICON_COPY;
+                btnElement.classList.remove("copied");
+                btnElement.title = defaultTitle;
+            }, 1500);
+        } catch (err) {
+            console.error("Gagal menyalin token:", err);
+        }
+    }
+
+    if (isJsonMode) {
+        document.head.innerHTML = '<meta charset="UTF-8"><style>body { background: #1e1e1e; color: #d4d4d4; font-family: monospace; padding: 20px; word-wrap: break-word; white-space: pre-wrap; margin: 0; display: block; }</style>';
+    } else {
+        const btnToggle = document.getElementById('btn-toggle-kunci');
+        const btnCopyUtama = document.getElementById('btn-copy-utama');
+        const btnCopyKunci = document.getElementById('btn-copy-kunci');
+
+        btnToggle.innerHTML = ICON_EYE_OPEN;
+        btnCopyUtama.innerHTML = ICON_COPY;
+        btnCopyKunci.innerHTML = ICON_COPY;
+
+        btnToggle.addEventListener('click', () => {
+            isTokenKunciVisible = !isTokenKunciVisible;
+            renderTokenKunci();
+        });
+
+        btnCopyUtama.addEventListener('click', () => {
+            copyToClipboard(rawTokenUtama, btnCopyUtama, "Salin Token Utama");
+        });
+
+        btnCopyKunci.addEventListener('click', () => {
+            copyToClipboard(rawTokenKunci, btnCopyKunci, "Salin Token Kunci");
+        });
+    }
+
+    function renderTokenKunci() {
+        const elKunci = document.getElementById('t-kunci');
+        const btnToggle = document.getElementById('btn-toggle-kunci');
+        if (!elKunci || !btnToggle) return;
+
+        if (isTokenKunciVisible) {
+            elKunci.textContent = rawTokenKunci;
+            btnToggle.innerHTML = ICON_EYE_OFF;
+            btnToggle.title = "Sembunyikan Token Kunci";
+        } else {
+            elKunci.textContent = "••••••";
+            btnToggle.innerHTML = ICON_EYE_OPEN;
+            btnToggle.title = "Tampilkan Token Kunci";
+        }
+    }
+
+    async function hmacSha256Hex(message, secret) {
+        const encoder = new TextEncoder();
+        const keyData = encoder.encode(secret);
+        const msgData = encoder.encode(message);
+
+        const cryptoKey = await crypto.subtle.importKey(
+            "raw",
+            keyData,
+            { name: "HMAC", hash: "SHA-256" },
+            false,
+            ["sign"]
+        );
+
+        const signature = await crypto.subtle.sign("HMAC", cryptoKey, msgData);
+        const hashArray = Array.from(new Uint8Array(signature));
+        return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+
+    async function generateDeterministicToken(seed, secret) {
+        const hash = await hmacSha256Hex(String(seed), secret);
+        const chars = '0123456789';
+        let token = '';
+
+        for (let i = 0; i < 6; i++) {
+            const hexPair = hash.substr(i * 2, 2);
+            const val = parseInt(hexPair, 16);
+            token += chars[val % chars.length];
+        }
+        return token;
+    }
+
+    async function updateTokens() {
+        const now = Math.floor(Date.now() / 1000);
+
+        const slotUtama = Math.floor(now / INTERVAL_UTAMA);
+        const slotKunci = Math.floor(now / INTERVAL_KUNCI);
+
+        const sisaDetikUtama = INTERVAL_UTAMA - (now % INTERVAL_UTAMA);
+        const sisaDetikKunci = INTERVAL_KUNCI - (now % INTERVAL_KUNCI);
+
+        const [kodeUtama, kodeKunci] = await Promise.all([
+            generateDeterministicToken("UTAMA_" + slotUtama, SECRET_KEY),
+            generateDeterministicToken("KUNCI_" + slotKunci, SECRET_KEY)
+        ]);
+
+        const responseObj = {
+            status: "success",
+            server_time_utc: new Date(now * 1000).toISOString().replace('.000Z', 'Z'),
+            token_utama: {
+                kode: kodeUtama,
+                sisa_waktu_detik: sisaDetikUtama
+            },
+            token_kunci: {
+                kode: kodeKunci,
+                sisa_waktu_detik: sisaDetikKunci
+            }
+        };
+
+        const jsonString = JSON.stringify(responseObj, null, 4);
+
+        if (isJsonMode) {
+            document.body.textContent = jsonString;
+        } else {
+            const menitUtama = String(Math.floor(sisaDetikUtama / 60)).padStart(2, '0');
+            const detikUtama = String(sisaDetikUtama % 60).padStart(2, '0');
+
+            rawTokenUtama = kodeUtama;
+            document.getElementById('t-utama').textContent = kodeUtama;
+            document.getElementById('timer-utama').textContent = `Berganti dalam: ${menitUtama}:${detikUtama}`;
+
+            rawTokenKunci = kodeKunci;
+            renderTokenKunci();
+            document.getElementById('timer-kunci').textContent = `Berganti dalam: ${sisaDetikKunci} detik`;
+
+            document.getElementById('json-output').textContent = jsonString;
+        }
+    }
+
+    updateTokens();
+    setInterval(updateTokens, 1000);
+</script>
+
+</body>
+</html>
